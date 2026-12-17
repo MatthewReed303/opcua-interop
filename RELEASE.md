@@ -85,6 +85,57 @@ digest (`Makefile`, `compose.yaml`, `scripts/pubsub-smoke.sh`).
 
 ---
 
+## v0.26.3
+
+**Date:** 2026-12-17
+**Previous release:** v0.26.2
+
+### Changed
+
+- The Milo image runs as the non-root user `opcua` (uid 10001), as every other image does, and its build runs the adapter's 31 JUnit tests (alarms, push, structures, history events, fixture loader); they were skipped before (`-DskipTests`). The fixture loader test reads the baseline fixture, which the build stage now has.
+- `compose.yaml` publishes the reference servers (4840–4847) and the MQTT broker (1883) on `127.0.0.1` only, as the README and REQUIREMENTS R7.2 say; before they were on every interface.
+- `scripts/lib.sh` requires `openssl` with `docker`, `jq` and `python3`: the test PKI and the certificate cases need it.
+- `scripts/check-versions.sh`, `scripts/pubsub-smoke.sh`: `grep -q` / `grep -m1` no longer read from a pipe under `pipefail`, where their early exit could fail the pipeline (shellcheck SC2337).
+- `scripts/retry.sh` retries a push that the registry answers with `unknown blob`: GHCR says so while a shared base layer mounted from another image of the organisation is still being committed, which failed the arm64 push of the asyncua and o6-python images.
+- versions.yaml: `dotnet-gds` names its engine (`engine: "UA-.NETStandard"`), as `o6-python` does.
+
+### Documentation
+
+A review of every document against the code and configuration:
+
+- TESTING.md: which images run unit tests in their build; `openssl` among the prerequisites; the Own go-opcua workflow runs the self-tests of the latest harness tag. CONTRIBUTING.md lists that workflow, and says how flag-only additions to the contract are recorded.
+- README.md, docs/FIXTURES.md: only the fixtures that exist (`baseline`, `gds`, `pubsub`); every adapter builds the baseline; image tags of the current release.
+- SECURITY.md: the servers are on loopback; all bundled stacks; every image runs as a non-root user.
+- own/go-opcua/README.md, REQUIREMENTS.md R1.1: how `tests/` names the own stack; X.509 user tokens and reverse connect peers; the flags others have too; the go-opcua version and citations at v1.96.0.
+- PLAN.md: the status of v0.26.3.
+- COVERAGE.md: asyncua serves reverse connect (with a cross-stack self-test) and absolute deadbands.
+- docs/CAPABILITIES.md, docs/CONTAINER_CONTRACT.md, docs/COMPATIBILITY.md, node-opcua README: the pinned stack versions (UA-.NETStandard 2.0.3, node-opcua 2.192.0, asyncua 2.2.0); `pubsub-discover` among the subcommands; the adapters of `--application-uri`, `--reverse-listen`, `--reverse-connect`, `--pubsub-config`; the test directions with o6-python and the GDS; versioning without a stale tag list; `may-pass` entries.
+- adapters/asyncua/README.md: adapter version, the Python of the lock refresh, the port of `make run-asyncua`.
+- REQUIREMENTS.md R2.1: o6-python, and what "independent engine" means for dotnet-gds.
+
+The fixtures, the fixture schema (1.0) and the container contract (1.2) are unchanged. No adapter behaviour changed apart from the user the Milo image runs as.
+
+Every adapter reports version 0.26.3 (`make check-release VERSION=v0.26.3`).
+
+---
+
+## v0.26.2
+
+**Date:** 2026-12-17
+**Previous release:** v0.26.1
+
+### Changed
+
+- The own go-opcua image (`own/go-opcua`) builds with go-opcua v1.96.0 (was v1.53.0). Across these releases the go-opcua server runs the application's callbacks off its own locks with deadlines, and keeps admission capacity for audit events. The image's command line, capabilities and results format are unchanged.
+- Adapter dependency updates: async-opcua adapter chrono 0.4.46, env_logger 0.11.13, serde 1.0.230, serde_json 1.0.157 and rand 0.10.5; node-opcua adapter @types/node 24.19.5.
+- The repository follows otfabric/engineering policy 1.11 (was 1.9). TESTING.md describes the test tiers, the own image, coverage and CI.
+
+The fixtures, the fixture schema (1.0) and the container contract (1.2) are unchanged. No adapter behaviour changed.
+
+Every adapter reports version 0.26.2 (`make check-release VERSION=v0.26.2`).
+
+---
+
 ## v0.26.1
 
 **Date:** 2026-12-10
