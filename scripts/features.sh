@@ -6,6 +6,33 @@
 
 READ_OK='.success == true and .results[0].value == -123456789'
 
+# run_no_none <client> <open62541>: an open62541 server without a None endpoint
+# (--no-none-endpoint, serverFeatures no-none-endpoint). Its None SecureChannel serves
+# the discovery services only (Part 4 5.5.1, 5.5.4): GetEndpoints and FindServers
+# reach it without message security, a secured session works, a None session does not.
+run_no_none() {
+    local c="$1" o="$2" srv="nonone-${RUN_ID}" url out node="${MODEL}Scalar.Int32"
+    has_cap "${o}" server no-none-endpoint || { skip "no-none: ${o} declares no no-none-endpoint"; return 0; }
+    url=$(url_of "${srv}")
+    prepare_pki
+    log "features: ${c} client against an open62541 server without a None endpoint"
+    server_up "${srv}" "${o}" --certificate /pki/open62541-server/cert.crt --private-key /pki/open62541-server/cert.key \
+        --pki-dir /pki/open62541-server/pki --no-none-endpoint || return 0
+    out=$(run_client "${c}" endpoints --endpoint "${url}")
+    check no-none.getendpoints-without-message-security "${c}" "${o}" \
+        '.success == true and (.results | length) > 0
+         and (.results | all(.securityPolicy | endswith("#None") | not))' "${out}"
+    out=$(run_client "${c}" find-servers --endpoint "${url}")
+    check no-none.findservers-without-message-security "${c}" "${o}" '.success == true and (.results | length) > 0' "${out}"
+    out=$(run_client "${c}" read --endpoint "${url}" --node "${node}" --security-policy Basic256Sha256 \
+            --security-mode SignAndEncrypt --certificate "/pki/${c}-client/cert.crt" \
+            --private-key "/pki/${c}-client/cert.key" --trust-list /pki/ca/ca.crt)
+    check no-none.basic256sha256-signandencrypt-read "${c}" "${o}" "${READ_OK}" "${out}"
+    out=$(run_client "${c}" read --endpoint "${url}" --node "${node}")
+    check no-none.none-session-is-refused "${c}" "${o}" '.success == false and .serviceResult.severity == "Bad"' "${out}"
+    stop_server "${srv}"
+}
+
 # run_lds_features <open62541> [<milo>]: one open62541 server with RSA and ECC
 # endpoints, Local Discovery Server with mDNS and a reverse connection; a second
 # server (Milo when given) registers with it.
