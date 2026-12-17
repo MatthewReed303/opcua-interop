@@ -92,12 +92,13 @@ digest (`Makefile`, `compose.yaml`, `scripts/pubsub-smoke.sh`).
 
 ### Fixed
 
-- open62541 client: `client endpoints`, `client find-servers` and the endpoint check before every other client command reach a server that offers no SecurityPolicy None endpoint. Before, they failed with `Bad_IdentityTokenRejected` before GetEndpoints returned: without a configured Endpoint, open62541's connect first selects one of the server's Endpoints for the client's own SecurityPolicies (None only for discovery) and stops when none matches (`ua_client_connect.c`, v1.5.10). The discovery client now configures the server's None Endpoint, on which a server answers GetEndpoints and FindServers whatever Endpoints it offers (Part 4 §5.5.1, §5.5.4). A reverse connection is unchanged. Contributed by @MatthewReed303 (#94).
+- open62541 client: `client endpoints`, `client find-servers`, `client find-servers-on-network` and `client register-server` without message security, and the endpoint check before every other client command reach a server that offers no SecurityPolicy None endpoint. Before, they failed with `Bad_IdentityTokenRejected` before GetEndpoints returned: without a configured Endpoint, open62541's connect first selects one of the server's Endpoints for the client's own SecurityPolicies (None only for discovery) and stops when none matches (`ua_client_connect.c`, v1.5.10). The discovery client now configures the server's None Endpoint, on which a server answers GetEndpoints and FindServers whatever Endpoints it offers (Part 4 §5.5.1, §5.5.4). A reverse connection is unchanged. Contributed by @MatthewReed303 (#94).
 
 ### Added
 
 - open62541 server: `--no-none-endpoint` (`serverFeatures` `no-none-endpoint`, needs `--certificate`): no Endpoint with SecurityPolicy None; a None SecureChannel serves GetEndpoints, FindServers and FindServersOnNetwork only and refuses every other service with `Bad_SecurityPolicyRejected`. The contract stays 1.2 (docs/CONTAINER_CONTRACT.md lists the flag there).
-- Self-test `run_no_none` (`scripts/features.sh`, in `make smoke-open62541` and `make interop`): against that server the open62541 client gets the Endpoints (none with SecurityPolicy None) and the servers without message security, reads over Basic256Sha256 / SignAndEncrypt, and is refused a session over None.
+- Self-test `run_no_none` (`scripts/features.sh`, in `make smoke-open62541` and `make interop`): against that server the open62541 client gets the Endpoints (none with SecurityPolicy None), the servers and the servers on the network (the server is an LDS too) without message security, reads over Basic256Sha256 / SignAndEncrypt, finds no None endpoint for a session, and the server answers RegisterServer2 over None with `Bad_SecurityPolicyRejected`, which proves the server, not the client, refuses other services there.
+- `schemas/capabilities.schema.json`: `no-none-endpoint` among the `serverFeatures`.
 
 ### Documentation
 

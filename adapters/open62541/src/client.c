@@ -4683,7 +4683,20 @@ UA_Client *cli_make_client(const char *url, int request_ms, const char *op,
 
 UA_Client *cli_make_channel_client(const char *url, int request_ms, const char *op,
                                    int *exit_code) {
-    UA_Client *client = make_client_unconnected(url, request_ms, op, exit_code);
+    UA_Client *client;
+    if (security_is_none() && g_sec.reverseListenPort <= 0) {
+        /* No message security asked for: the server's None Endpoint, also
+         * when it offers None for discovery only (cli_new_discovery_client). */
+        client = cli_new_discovery_client(url);
+        if (!client) {
+            cli_emit_failure(op, UA_STATUSCODE_BADOUTOFMEMORY, "internal", "UA_Client_new failed");
+            *exit_code = 6;
+            return NULL;
+        }
+        if (request_ms > 0) UA_Client_getConfig(client)->timeout = (UA_UInt32)request_ms;
+    } else {
+        client = make_client_unconnected(url, request_ms, op, exit_code);
+    }
     if (!client) return NULL;
     /* Discovery services run on a SecureChannel without a Session. */
     UA_StatusCode sc = UA_Client_connectSecureChannel(client, url);

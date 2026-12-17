@@ -1662,6 +1662,7 @@ int server_run(const ServerArgs *args) {
         UA_StatusCode nsc = remove_none_endpoints(&cfg_val);
         if (nsc != UA_STATUSCODE_GOOD) {
             fprintf(stderr, "[open62541] error: --no-none-endpoint: %s\n", UA_StatusCode_name(nsc));
+            UA_ServerConfig_clear(&cfg_val);
             fixture_free(fixture);
             return 1;
         }
